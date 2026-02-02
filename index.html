@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Library Manager (Local)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    /* ========== RESET & THEME ========== */
+    :root{
+      --bg:#0f172a; --bg2:#0b1220; --panel:#0c1428; --border:#1f2937;
+      --text:#e5e7eb; --muted:#94a3b8; --accent:#22c55e; --accent2:#16a34a;
+      --warn:#fbbf24; --error:#ef4444; --info:#38bdf8; --input:#0b1220;
+      --shadow:0 10px 30px rgba(0,0,0,0.25);
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0}
+    body{
+      font-family: system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Inter,sans-serif;
+      color:var(--text); background:linear-gradient(180deg,#0b1021,#0f172a 50%,#0a1224);
+    }
+    a{color:inherit;text-decoration:none}
+    button{cursor:pointer}
+    /* ========== LAYOUT ========== */
+    header{
+      position:sticky; top:0; z-index:50;
+      background: rgba(15,23,42,0.7); backdrop-filter: blur(8px);
+      border-bottom:1px solid var(--border);
+    }
+    .container{max-width:1200px;margin:0 auto;padding:16px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .brand .logo{
+      width:34px;height:34px;border-radius:8px;
+      background:linear-gradient(135deg,#16a34a,#22c55e);
+      box-shadow:var(--shadow);
+    }
+    .brand h1{margin:0;font-size:18px}
+    .brand .sub{margin:2px 0 0;color:var(--muted);font-size:12px}
+    .topbar{
+      display:flex;align-items:center;justify-content:space-between;gap:12px
+    }
+    .profile{
+      display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;
+    }
+    .role-badge{
+      border:1px solid var(--border); background:#0e1a2f; padding:4px 8px; border-radius:999px;
+      color:var(--muted); font-size:12px;
+    }
+
+    /* ========== GRID ========== */
+    .grid{
+      display:grid; gap:16px; grid-template-columns:1fr; padding:16px;
+    }
+    /* Tablet and up */
+    @media (min-width:768px){
+      .grid{grid-template-columns:380px 1fr}
+    }
+    /* Desktop and up */
+    @media (min-width:1024px){
+      .grid{grid-template-columns:420px 1fr}
+    }
+
+    /* ========== CARDS & UTILS ========== */
+    .card{
+      background:linear-gradient(180deg,#0e152b,#0c1428);
+      border:1px solid var(--border); border-radius:12px; padding:16px; box-shadow:var(--shadow);
+    }
+    h2{margin:0 0 12px;font-size:18px}
+    label{display:block;margin:10px 0 6px;color:var(--muted);font-size:13px}
+    input,select,textarea{
+      width:100%; padding:10px 12px; border-radius:8px; border:1px solid var(--border);
+      background:var(--input); color:var(--text); outline:none;
+    }
+    textarea{min-height:70px; resize:vertical}
+    .row{display:grid; gap:12px; grid-template-columns:1fr 1fr}
+    .actions{display:flex; gap:10px; margin-top:12px; flex-wrap:wrap}
+    .btn{
+      padding:10px 14px; border-radius:8px; border:1px solid var(--border);
+      background:#0c1a2e; color:var(--text);
+    }
+    .btn.primary{background:linear-gradient(90deg,#16a34a,#22c55e); border:none; color:#06210f}
+    .btn.warn{background:linear-gradient(90deg,#f59e0b,#fbbf24); border:none; color:#3b2602}
+    .btn.danger{background:linear-gradient(90deg,#ef4444,#f87171); border:none; color:#360808}
+    .btn.info{background:linear-gradient(90deg,#06b6d4,#38bdf8); border:none; color:#05242b}
+    .btn.ghost{background:transparent}
+    .badge{font-size:12px; padding:4px 8px; border-radius:999px; border:1px solid var(--border); background:#0e1a2f; color:var(--muted)}
+    .muted{color:var(--muted)}
+    .stack{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+
+    /* ========== TABLE ========== */
+    .toolbar{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:12px}
+    .toolbar input{max-width:320px}
+    .scroll{overflow:auto}
+    table{width:100%; border-collapse:collapse; border:1px solid var(--border); border-radius:10px; overflow:hidden}
+    th,td{padding:12px; text-align:left; border-bottom:1px solid var(--border)}
+    th{background:#0b1220; color:var(--muted); font-weight:600; font-size:13px}
+    tr:hover td{background:rgba(34,197,94,0.06)}
+    .empty{text-align:center; color:var(--muted); padding:24px}
+
+    /* ========== AUTH FORMS ========== */
+    .auth{
+      max-width:520px; margin:18px auto; background:linear-gradient(180deg,#0d1630,#0c1428);
+      border:1px solid var(--border); border-radius:12px; padding:16px; box-shadow:var(--shadow);
+    }
+    .tabs{display:flex; gap:10px; margin-bottom:12px}
+    .tabs button{flex:1}
+    .hint{font-size:12px; color:var(--muted)}
+    .notice{
+      background:#0b1f15; border:1px dashed #135c36; color:#a7f3d0; border-radius:8px; padding:10px; font-size:12px; margin:10px 0;
+    }
+
+    /* ========== RESPONSIVE TWEAKS ========== */
+    @media (max-width:767px){
+      .row{grid-template-columns:1fr}
+      .toolbar input{flex:1; min-width:200px}
+      .profile{display:none}
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="container topbar">
+    <div class="brand">
+      <div class="logo"></div>
+      <div>
+        <h1>Library Manager</h1>
+        <div class="sub">Local storage demo (no server)</div>
+      </div>
+    </div>
+    <div class="profile">
+      <span id="whoami" class="badge">Guest</span>
+      <span id="roleTag" class="role-badge">role: guest</span>
+      <button id="logoutBtn" class="btn ghost">Logout</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- AUTH SECTION -->
+  <section id="authSection" class="auth" aria-label="Authentication">
+    <div class="tabs">
+      <button id="tabLogin" class="btn info">Login</button>
+      <button id="tabRegister" class="btn">Register</button>
+    </div>
+    <div id="loginPane">
+      <h2>Login</h2>
+      <div class="hint">Demo only. Credentials are stored in localStorage and not secure for real use.</div>
+      <label for="loginEmail">Email</label>
+      <input id="loginEmail" type="email" placeholder="user@example.com" />
+      <label for="loginPassword">Password</label>
+      <input id="loginPassword" type="password" placeholder="••••••••" />
+      <div class="actions">
+        <button id="loginBtn" class="btn primary">Login</button>
+        <button id="loginAsGuest" class="btn">Continue as Guest</button>
+      </div>
+      <div class="notice">Roles: admin, librarian, author, user, guest (guest has limited access)</div>
+    </div>
+    <div id="registerPane" style="display:none">
+      <h2>Register</h2>
+      <label for="regName">Full Name</label>
+      <input id="regName" placeholder="Full name" />
+      <label for="regEmail">Email</label>
+      <input id="regEmail" type="email" placeholder="someone@example.com" />
+      <label for="regPassword">Password</label>
+      <input id="regPassword" type="password" placeholder="Create a password" />
+      <label for="regRole">Role</label>
+      <select id="regRole">
+        <option value="user">user</option>
+        <option value="author">author</option>
+        <option value="librarian">librarian</option>
+        <option value="admin">admin</option>
+        <option value="guest">guest</option>
+      </select>
+      <div class="actions">
+        <button id="registerBtn" class="btn primary">Create Account</button>
+        <button id="toLogin" class="btn ghost">Back to Login</button>
+      </div>
+      <div class="hint">Registration writes a user record into localStorage for this origin. No email is sent.</div>
+    </div>
+  </section>
+
+  <!-- APP SECTION -->
+  <section id="appSection" style="display:none">
+    <div class="grid">
+      <section class="card" aria-label="Book Form">
+        <h2 id="formTitle">Add Book</h2>
+        <form id="bookForm">
+          <input type="hidden" id="bookId" />
+          <label>Title</label>
+          <input id="title" placeholder="e.g., The White Tiger" required />
+          <label>Author</label>
+          <input id="author" placeholder="e.g., Aravind Adiga" required />
+          <div class="row">
+            <div>
+              <label>ISBN</label>
+              <input id="isbn" placeholder="e.g., 9788172238472" required />
+            </div>
+            <div>
+              <label>Status</label>
+              <select id="status">
+                <option value="Available">Available</option>
+                <option value="Issued">Issued</option>
+              </select>
+            </div>
+          </div>
+          <label>Category</label>
+          <input id="category" placeholder="e.g., Fiction" />
+          <label>Notes</label>
+          <textarea id="notes" placeholder="Short notes"></textarea>
+          <div class="actions">
+            <button type="submit" class="btn primary" id="saveBtn">Save Book</button>
+            <button type="button" class="btn ghost" id="resetBtn">Reset</button>
+            <button type="button" class="btn warn" id="seedBtn">Seed Demo</button>
+            <button type="button" class="btn danger" id="clearBtn">Clear All</button>
+            <button type="button" class="btn info" id="exportBtn">Export JSON</button>
+            <label class="btn">
+              Import JSON
+              <input type="file" id="importFile" accept="application/json" style="display:none" />
+            </label>
+          </div>
+          <div class="hint">Role restrictions may hide or disable some actions based on current role.</div>
+        </form>
+      </section>
+
+      <section class="card" aria-label="Books Table">
+        <h2>Books</h2>
+        <div class="toolbar">
+          <input id="search" placeholder="Search by title, author, ISBN, category..." />
+          <span class="badge" id="countBadge">0 books</span>
+          <span class="badge" id="roleInfo">role: guest</span>
+        </div>
+        <div class="scroll">
+          <table id="booksTable">
+            <thead>
+              <tr>
+                <th>Title</th><th>Author</th><th>ISBN</th><th>Category</th><th>Status</th><th>Owner</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tbody">
+              <tr><td colspan="7" class="empty">No books yet. Use Seed or add a new one.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </section>
+</main>
+
+<script>
+/* =========================
+   LOCAL STORAGE CONSTANTS
+   ========================= */
+const KEY_BOOKS = 'lms_books_v2';
+const KEY_USERS = 'lms_users_v1';
+const KEY_SESSION = 'lms_session_v1';
+
+/* =========================
+   ROLES & PERMISSIONS (RBAC)
+   ========================= */
+const Roles = {
+  ADMIN:'admin',
+  LIBRARIAN:'librarian',
+  AUTHOR:'author',
+  USER:'user',
+  GUEST:'guest'
+};
+
+// Simple role capability map (client-side demo)
+const Can = {
+  add:    new Set([Roles.ADMIN, Roles.LIBRARIAN, Roles.AUTHOR]),
+  editAny:new Set([Roles.ADMIN, Roles.LIBRARIAN]),
+  editOwn:new Set([Roles.AUTHOR]),
+  delAny: new Set([Roles.ADMIN, Roles.LIBRARIAN]),
+  delOwn: new Set([Roles.AUTHOR]),
+  export: new Set([Roles.ADMIN, Roles.LIBRARIAN]),
+  seed:   new Set([Roles.ADMIN, Roles.LIBRARIAN]),
+  clear:  new Set([Roles.ADMIN]),
+};
+
+/* =========================
+   SEED BOOKS (Indian Origin)
+   ========================= */
+// Owner will be the seeding user (admin) for demo
+function seedBooks(ownerId){
+  const seeded = [
+    {title:'The God of Small Things', author:'Arundhati Roy', isbn:'9780679457312', category:'Fiction', status:'Available', notes:'Booker Prize 1997'},
+    {title:'The White Tiger', author:'Aravind Adiga', isbn:'9781416562603', category:'Fiction', status:'Available', notes:'Booker Prize 2008'},
+    {title:'Midnight\'s Children', author:'Salman Rushdie', isbn:'9780099578512', category:'Fiction', status:'Issued', notes:'Booker of Bookers'},
+    {title:'Train to Pakistan', author:'Khushwant Singh', isbn:'9780143065883', category:'Historical', status:'Available', notes:'Partition era classic'},
+    {title:'Malgudi Days', author:'R. K. Narayan', isbn:'9788185986173', category:'Short Stories', status:'Available', notes:'Iconic Indian town'},
+    {title:'A Suitable Boy', author:'Vikram Seth', isbn:'9780060786526', category:'Fiction', status:'Available', notes:'Epic saga'},
+    {title:'The Inheritance of Loss', author:'Kiran Desai', isbn:'9780802142818', category:'Fiction', status:'Issued', notes:'Booker Prize 2006'},
+    {title:'Interpreter of Maladies', author:'Jhumpa Lahiri', isbn:'9780395927205', category:'Short Stories', status:'Available', notes:'Pulitzer Prize'},
+    {title:'The Palace of Illusions', author:'Chitra Banerjee Divakaruni', isbn:'9780385515996', category:'Mythology', status:'Available', notes:'Mahabharata retelling'},
+    {title:'Five Point Someone', author:'Chetan Bhagat', isbn:'9788129115300', category:'Fiction', status:'Available', notes:'Campus novel'},
+    {title:'Raavan: Enemy of Aryavarta', author:'Amish Tripathi', isbn:'9789388754088', category:'Mythology', status:'Available', notes:'Ram Chandra series'},
+    {title:'Chanakya’s Chant', author:'Ashwin Sanghi', isbn:'9789381626689', category:'Thriller', status:'Available', notes:'Political thriller'}
+  ];
+  return seeded.map(b => ({
+    id: crypto.randomUUID(),
+    ownerId,
+    ...b
+  }));
+}
+
+/* =========================
+   UTILITIES
+   ========================= */
+const qs = (s)=>document.querySelector(s);
+const qsa = (s)=>Array.from(document.querySelectorAll(s));
+
+function loadJSON(key, fallback){
+  try{
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  }catch(e){ return fallback; }
+}
+function saveJSON(key, value){
+  localStorage.setItem(key, JSON.stringify(value));
+}
+function hashStr(str){
+  // Demo hashing (NOT SECURE): 32-bit rolling hash to avoid storing raw
+  let h=0; for (let i=0;i<str.length;i++){ h=((h<<5)-h)+str.charCodeAt(i); h|=0; }
+  return String(h>>>0);
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* =========================
+   STATE
+   ========================= */
+let users = loadJSON(KEY_USERS, []);
+let books = loadJSON(KEY_BOOKS, []);
+let session = loadJSON(KEY_SESSION, null);
+
+// Ensure default admin/librarian accounts for demo
+function ensureDemoAccounts(){
+  const required = [
+    {name:'Admin Demo', email:'admin@demo.local', role:Roles.ADMIN, password:'admin123'},
+    {name:'Librarian Demo', email:'librarian@demo.local', role:Roles.LIBRARIAN, password:'lib123'},
+    {name:'Author Demo', email:'author@demo.local', role:Roles.AUTHOR, password:'author123'},
+    {name:'User Demo', email:'user@demo.local', role:Roles.USER, password:'user123'},
+    {name:'Guest Demo', email:'guest@demo.local', role:Roles.GUEST, password:'guest'}
+  ];
+  let changed=false;
+  for(const u of required){
+    if(!users.find(x=>x.email===u.email)){
+      users.push({id:crypto.randomUUID(),name:u.name,email:u.email,role:u.role,passHash:hashStr(u.password)});
+      changed=true;
+    }
+  }
+  if(changed) saveJSON(KEY_USERS, users);
+}
+ensureDemoAccounts();
+
+// Initial seed of books if none exist
+function ensureSeedData(){
+  if(books.length===0){
+    const admin = users.find(u=>u.role===Roles.ADMIN);
+    const ownerId = admin ? admin.id : users[0]?.id || crypto.randomUUID();
+    books = seedBooks(ownerId);
+    saveJSON(KEY_BOOKS, books);
+  }
+}
+ensureSeedData();
+
+/* =========================
+   DOM ELEMENTS
+   ========================= */
+const authSection = qs('#authSection');
+const appSection = qs('#appSection');
+
+const tabLogin = qs('#tabLogin');
+const tabRegister = qs('#tabRegister');
+const loginPane = qs('#loginPane');
+const registerPane = qs('#registerPane');
+
+const loginEmail = qs('#loginEmail');
+const loginPassword = qs('#loginPassword');
+const loginBtn = qs('#loginBtn');
+const loginAsGuest = qs('#loginAsGuest');
+
+const regName = qs('#regName');
+const regEmail = qs('#regEmail');
+const regPassword = qs('#regPassword');
+const regRole = qs('#regRole');
+const registerBtn = qs('#registerBtn');
+const toLogin = qs('#toLogin');
+
+const logoutBtn = qs('#logoutBtn');
+const whoami = qs('#whoami');
+const roleTag = qs('#roleTag');
+
+const bookForm = qs('#bookForm');
+const bookId = qs('#bookId');
+const titleEl = qs('#title');
+const authorEl = qs('#author');
+const isbnEl = qs('#isbn');
+const statusEl = qs('#status');
+const categoryEl = qs('#category');
+const notesEl = qs('#notes');
+const formTitle = qs('#formTitle');
+const saveBtn = qs('#saveBtn');
+const resetBtn = qs('#resetBtn');
+const seedBtn = qs('#seedBtn');
+const clearBtn = qs('#clearBtn');
+const exportBtn = qs('#exportBtn');
+const importFile = qs('#importFile');
+
+const searchEl = qs('#search');
+const countBadge = qs('#countBadge');
+const roleInfo = qs('#roleInfo');
+const tbody = qs('#tbody');
+
+function currentUser(){
+  if(!session) return null;
+  return users.find(u=>u.id===session.userId) || null;
+}
+function currentRole(){
+  return currentUser()?.role || Roles.GUEST;
+}
+</script>
+
+<script>
+/* =========================
+   PERMISSIONS & UI CONTROL
+   ========================= */
+function canAdd(){ return Can.add.has(currentRole()); }
+function canEdit(book){
+  const role = currentRole();
+  if(Can.editAny.has(role)) return true;
+  if(Can.editOwn.has(role)){
+    const me = currentUser(); return me && book.ownerId===me.id;
+  }
+  return false;
+}
+function canDelete(book){
+  const role = currentRole();
+  if(Can.delAny.has(role)) return true;
+  if(Can.delOwn.has(role)){
+    const me = currentUser(); return me && book.ownerId===me.id;
+  }
+  return false;
+}
+function canExport(){ return Can.export.has(currentRole()); }
+function canSeed(){ return Can.seed.has(currentRole()); }
+function canClear(){ return Can.clear.has(currentRole()); }
+
+function applyRoleGates(){
+  const role = currentRole();
+  roleInfo.textContent = `role: ${role}`;
+  roleTag.textContent = `role: ${role}`;
+  whoami.textContent = currentUser()?.name || 'Guest';
+
+  // Form controls
+  saveBtn.disabled = !canAdd();
+  seedBtn.disabled = !canSeed();
+  clearBtn.disabled = !canClear();
+  exportBtn.disabled = !canExport();
+
+  // Hide entire form for guest/user if not allowed to add
+  const formCard = bookForm.closest('.card');
+  if(!canAdd()){
+    formCard.style.opacity = '0.6';
+  } else {
+    formCard.style.opacity = '1';
+  }
+}
+
+/* =========================
+   RENDERING
+   ========================= */
+function render(filter=''){
+  applyRoleGates();
+  const q = filter.trim().toLowerCase();
+  const data = q
+    ? books.filter(b => [b.title,b.author,b.isbn,b.category,b.notes].some(v => (v||'').toLowerCase().includes(q)))
+    : books;
+
+  countBadge.textContent = `${data.length} ${data.length===1?'book':'books'}`;
+
+  if(!data.length){
+    tbody.innerHTML = `<tr><td colspan="7" class="empty">Nothing found.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = data.map(b=>{
+    const editDisabled = !canEdit(b);
+    const delDisabled = !canDelete(b);
+    const ownerName = users.find(u=>u.id===b.ownerId)?.name || '—';
+    return `
+      <tr>
+        <td>${escapeHtml(b.title)}</td>
+        <td>${escapeHtml(b.author)}</td>
+        <td>${escapeHtml(b.isbn)}</td>
+        <td>${escapeHtml(b.category||'')}</td>
+        <td><span class="badge">${escapeHtml(b.status)}</span></td>
+        <td>${escapeHtml(ownerName)}</td>
+        <td class="stack">
+          <button data-id="${b.id}" class="btn ghost edit" ${editDisabled?'disabled':''}>Edit</button>
+          <button data-id="${b.id}" class="btn danger del" ${delDisabled?'disabled':''}>Delete</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+/* =========================
+   CRUD HANDLERS
+   ========================= */
+function resetForm(){
+  bookForm.reset(); bookId.value='';
+  statusEl.value='Available';
+  formTitle.textContent='Add Book';
+  saveBtn.textContent='Save Book';
+}
+resetBtn.addEventListener('click', resetForm);
+
+bookForm.addEventListener('submit', (e)=>{
+  e.preventDefault();
+  if(!canAdd()) return alert('Not allowed by role');
+
+  const data = {
+    title: titleEl.value.trim(),
+    author: authorEl.value.trim(),
+    isbn: isbnEl.value.trim(),
+    status: statusEl.value,
+    category: categoryEl.value.trim(),
+    notes: notesEl.value.trim(),
+  };
+  if(!data.title || !data.author || !data.isbn) return alert('Please fill Title, Author, and ISBN');
+
+  // Duplicate ISBN check
+  const dup = books.find(b=>b.isbn===data.isbn && b.id!==bookId.value);
+  if(dup) return alert('A book with the same ISBN already exists');
+
+  if(bookId.value){
+    const idx = books.findIndex(b=>b.id===bookId.value);
+    if(idx>-1){
+      if(!canEdit(books[idx])) return alert('Not allowed to edit this book');
+      books[idx] = { ...books[idx], ...data };
+      saveJSON(KEY_BOOKS, books);
+      resetForm();
+    }
+  } else {
+    const me = currentUser();
+    const ownerId = me?.id || (users[0]?.id || crypto.randomUUID());
+    const newBook = { id:crypto.randomUUID(), ownerId, ...data };
+    books.push(newBook);
+    saveJSON(KEY_BOOKS, books);
+  }
+  render(searchEl.value);
+});
+
+tbody.addEventListener('click', (e)=>{
+  const id = e.target.getAttribute('data-id');
+  if(!id) return;
+  const idx = books.findIndex(b=>b.id===id);
+  if(idx===-1) return;
+
+  if(e.target.classList.contains('edit')){
+    const b = books[idx];
+    if(!canEdit(b)) return alert('Not allowed to edit');
+    bookId.value = b.id;
+    titleEl.value = b.title;
+    authorEl.value = b.author;
+    isbnEl.value = b.isbn;
+    statusEl.value = b.status;
+    categoryEl.value = b.category||'';
+    notesEl.value = b.notes||'';
+    formTitle.textContent='Edit Book';
+    saveBtn.textContent='Update Book';
+    titleEl.focus();
+  }
+
+  if(e.target.classList.contains('del')){
+    const b = books[idx];
+    if(!canDelete(b)) return alert('Not allowed to delete');
+    if(!confirm('Delete this book?')) return;
+    books.splice(idx,1);
+    saveJSON(KEY_BOOKS, books);
+    render(searchEl.value);
+    if(bookId.value===id) resetForm();
+  }
+});
+
+/* =========================
+   SEARCH
+   ========================= */
+searchEl.addEventListener('input', ()=> render(searchEl.value));
+
+/* =========================
+   SEED / CLEAR / EXPORT / IMPORT
+   ========================= */
+seedBtn.addEventListener('click', ()=>{
+  if(!canSeed()) return alert('Not allowed to seed');
+  if(!confirm('Seed demo books? This will replace current data.')) return;
+  const me = currentUser();
+  const ownerId = me?.id || (users[0]?.id || crypto.randomUUID());
+  books = seedBooks(ownerId);
+  saveJSON(KEY_BOOKS, books);
+  resetForm();
+  render(searchEl.value);
+});
+
+clearBtn.addEventListener('click', ()=>{
+  if(!canClear()) return alert('Only admin can clear all books');
+  if(!confirm('Clear all stored books?')) return;
+  localStorage.removeItem(KEY_BOOKS);
+  books = [];
+  saveJSON(KEY_BOOKS, books);
+  resetForm();
+  render(searchEl.value);
+});
+
+exportBtn.addEventListener('click', ()=>{
+  if(!canExport()) return alert('Not allowed to export');
+  const payload = { users, books, exportedAt: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(payload,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'library_export.json'; a.click();
+  URL.revokeObjectURL(url);
+});
+
+importFile.addEventListener('change', async (e)=>{
+  const file = e.target.files?.[0];
+  if(!file) return;
+  try{
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if(!Array.isArray(data.books)) return alert('Invalid import file: no books array');
+    // Merge or replace? This demo replaces to keep it simple
+    if(!confirm('Import will replace current books. Continue?')) return;
+    books = data.books;
+    saveJSON(KEY_BOOKS, books);
+    render(searchEl.value);
+  }catch(err){
+    alert('Failed to import: ' + err.message);
+  }finally{
+    importFile.value = '';
+  }
+});
+
+/* =========================
+   AUTH
+   ========================= */
+function showApp(){
+  authSection.style.display='none'; appSection.style.display='block';
+  document.body.scrollTop = 0; document.documentElement.scrollTop = 0;
+}
+function showAuth(){
+  appSection.style.display='none'; authSection.style.display='block';
+}
+function updateHeader(){
+  roleTag.textContent = `role: ${currentRole()}`;
+  whoami.textContent = currentUser()?.name || 'Guest';
+}
+
+tabLogin.addEventListener('click', ()=>{
+  loginPane.style.display='block'; registerPane.style.display='none';
+  tabLogin.classList.add('info'); tabRegister.classList.remove('info');
+});
+tabRegister.addEventListener('click', ()=>{
+  loginPane.style.display='none'; registerPane.style.display='block';
+  tabRegister.classList.add('info'); tabLogin.classList.remove('info');
+});
+toLogin.addEventListener('click', ()=> tabLogin.click());
+
+loginBtn.addEventListener('click', ()=>{
+  const email = loginEmail.value.trim().toLowerCase();
+  const pass = loginPassword.value;
+  const user = users.find(u=>u.email.toLowerCase()===email);
+  if(!user) return alert('User not found');
+  if(user.passHash !== hashStr(pass)) return alert('Invalid password');
+
+  session = { userId: user.id, at: Date.now() };
+  saveJSON(KEY_SESSION, session);
+  updateHeader();
+  showApp();
+  render();
+});
+
+loginAsGuest.addEventListener('click', ()=>{
+  const guest = users.find(u=>u.role===Roles.GUEST) || users.find(u=>u.email.includes('guest')) || users[0];
+  session = guest ? {userId:guest.id,at:Date.now()} : null;
+  saveJSON(KEY_SESSION, session);
+  updateHeader();
+  showApp();
+  render();
+});
+
+registerBtn.addEventListener('click', ()=>{
+  const name = regName.value.trim();
+  const email = regEmail.value.trim().toLowerCase();
+  const pass = regPassword.value;
+  const role = regRole.value;
+
+  if(!name || !email || !pass) return alert('Please fill name, email, password');
+  if(users.find(u=>u.email===email)) return alert('Email already registered');
+
+  const u = { id:crypto.randomUUID(), name, email, role, passHash:hashStr(pass) };
+  users.push(u);
+  saveJSON(KEY_USERS, users);
+
+  alert('Account created. You can now login.');
+  tabLogin.click();
+});
+
+logoutBtn.addEventListener('click', ()=>{
+  session = null;
+  saveJSON(KEY_SESSION, session);
+  showAuth();
+});
+
+// On load: auto-login last session if exists
+(function init(){
+  if(session){
+    const u = currentUser();
+    if(u){
+      showApp();
+      render();
+      return;
+    }
+  }
+  // Default show auth
+  showAuth();
+  updateHeader();
+})();
+</script>
+</body>
+</html>
